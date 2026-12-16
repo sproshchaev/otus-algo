@@ -154,3 +154,55 @@ java -Xmx256m -cp target/classes ru.otus.algo.demo.Demo06SortBillion
 ## 8. Открытый урок 21.12.2026
 
 [Вероятностные структуры данных: Bloom filter, Count-Min Sketch, HyperLogLog](https://otus.ru/lessons/algorithm/#event-7771)
+
+На сайт пришли шесть запросов. В журнале остались ID пользователей `42, 25, 23, 42, 25, 42`. Встречался ли ID 38? Сколько запросов сделал пользователь 42? Сколько всего разных пользователей?
+
+Для проверки достаточно выписать три пары. У ID 42 три запроса, у 25 два, у 23 один. ID 38 в журнале нет. На занятии я покажу, как ответить на те же вопросы, если для хранения всех ключей не хватает памяти.
+
+### Примеры к слайдам
+
+| № | Класс | Слайды | Что проверяем |
+|---|---|---|---|
+| 1 | [Demo01Bloom](src/main/java/ru/otus/algo/probability/Demo01Bloom.java) | 16-18 | Как два разных ID установили оба бита ID 38 |
+| 2 | [Demo02CountMin](src/main/java/ru/otus/algo/probability/Demo02CountMin.java) | 22-24 | Откуда взялся четвертый запрос у ID 42 |
+| 3 | [Demo03HyperLogLog](src/main/java/ru/otus/algo/probability/Demo03HyperLogLog.java) | 28-31 | Почему при повторе ID счетчик аудитории не меняется |
+| 4 | [Demo04Compare](src/main/java/ru/otus/algo/probability/Demo04Compare.java) | 20, 26, 33-35 | Как меняется ошибка на 50 000 запросов при увеличении памяти |
+
+### Запуск
+
+JDK 17 или выше и Maven 3.9. В IntelliJ IDEA откройте корневой `pom.xml` как проект Maven. В пакете `ru.otus.algo.probability` запустите по очереди четыре класса кнопкой рядом с `main`. Аргументы не нужны. [Traffic](src/main/java/ru/otus/algo/probability/Traffic.java) создает поток в памяти. Для этого урока не нужно скачивать файлы или запускать генератор первого урока.
+
+Из корня проекта в терминале
+
+```bash
+mvn test
+java -cp target/classes ru.otus.algo.probability.Demo01Bloom
+java -cp target/classes ru.otus.algo.probability.Demo02CountMin
+java -cp target/classes ru.otus.algo.probability.Demo03HyperLogLog
+java -cp target/classes ru.otus.algo.probability.Demo04Compare
+```
+
+### Что видно на шести запросах
+
+1. **Bloom filter.** ID 32 проверяет позиции 1 и 4. В позиции 4 стоит ноль. Для ID 38 обе позиции заняты. Бит 0 установил ID 25, бит 6 установил ID 23. Фильтр отвечает `true`, точная проверка дает `false`. Перед удалением возможного дубля нужно проверить ключ в базе.
+2. **Count-Min Sketch.** В двух строках по четыре столбца. У ID 42 два счетчика со значениями 5 и 4. Минимум равен 4. При восьми столбцах оба счетчика равны 3. В этом примере разрешились обе коллизии. Учитываем только прибавления и проверяем переполнение.
+3. **HyperLogLog.** У ID 25 хеш начинается с `1010 | 00100000`. Первые четыре бита выбирают регистр 10. Два ведущих нуля в остатке дают ранг 3. После шести запросов заполнены 3 регистра из 16. Для малого множества получаем `16 × ln(16 / 13) ≈ 3,32`.
+
+### Проверка на 50 000 запросов
+
+В [Demo04Compare](src/main/java/ru/otus/algo/probability/Demo04Compare.java) у каждого ID от 1 до 10 000 есть 1, 3, 5, 7 или 9 запросов. Точные частоты для проверки хранит `HashMap`. У ID 42 пять запросов. Фильтр проверяем на отдельной группе ID от 10 001 до 20 000.
+
+| Структура | Настройка | Размер массива | Результат |
+|---|---|---:|---|
+| Bloom filter | 7 хешей, 48 000 бит | 6 000 байт | 1 552 ложных совпадения из 10 000 |
+| Bloom filter | 7 хешей, 96 000 бит | 12 000 байт | 82 из 10 000 |
+| Count-Min Sketch | 4 × 1 024 | 16 КиБ | У ID 42 оценка 33. Завышение у 9 997 ID |
+| Count-Min Sketch | 4 × 8 192 | 128 КиБ | У ID 42 оценка 5. Завышение у 2 491 ID |
+| HyperLogLog | 256 регистров | 256 байт | 9 421,04 при точном числе 10 000 |
+| HyperLogLog | 4 096 регистров | 4 КиБ | 10 098,95 при точном числе 10 000 |
+
+Для двух площадок я взял ID с 1 по 6 000 и с 4 001 по 10 000. Общих ID ровно 2 000. Метод `merge` берет максимум в каждой паре регистров. Результат совпадает с оценкой за один проход по всем запросам.
+
+Объем посчитан по битам фильтра, счетчикам `int` и регистрам `byte`. Служебные данные объектов Java и точная таблица для проверки в расчет не входят. Числа получены на этом потоке с фиксированными хешами. Для другого набора ключей ошибки могут отличаться. Реализации учебные.
+
+[Тесты](src/test/java/ru/otus/algo/probability/ProbabilityTest.java) · [Bloom filter](https://redis.io/docs/latest/develop/data-types/probabilistic/bloom-filter/) · [Count-Min Sketch](https://redis.io/docs/latest/develop/data-types/probabilistic/count-min-sketch/) · [HyperLogLog](https://algo.inria.fr/flajolet/Publications/FlFuGaMe07.pdf)
