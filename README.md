@@ -12,6 +12,9 @@
 
 Примеры с открытых уроков и вебинаров курса [Алгоритмы и структуры данных](https://otus.ru/lessons/algorithm/) в OTUS.
 
+- [17.12.2026. Миллиард чисел и мало памяти](#ou-01)
+- [21.12.2026. Вероятностные структуры данных](#ou-02)
+
 <a id="ou-01"></a>
 ## 1. Открытый урок 17.12.2026
 
@@ -146,3 +149,8 @@ java -Xmx256m -cp target/classes ru.otus.algo.demo.Demo06SortBillion
 - [Очередь с приоритетом в Java](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/PriorityQueue.html)
 - [Внешняя сортировка в PostgreSQL](https://doxygen.postgresql.org/tuplesort_8c_source.html)
 - [Компакция в RocksDB](https://github.com/facebook/rocksdb/wiki/Compaction)
+
+<a id="ou-02"></a>
+## 8. Открытый урок 21.12.2026
+
+[Вероятностные структуры данных: Bloom filter, Count-Min Sketch, HyperLogLog](https://otus.ru/lessons/algorithm/#event-7771)
